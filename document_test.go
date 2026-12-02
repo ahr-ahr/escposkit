@@ -496,7 +496,7 @@ func TestFeedAndCut(t *testing.T) {
 	}
 }
 
-// Integration Test Commands
+// Integration Test Commands Basic
 func TestReceiptSequence(t *testing.T) {
 	doc := New()
 
@@ -529,6 +529,281 @@ func TestReceiptSequence(t *testing.T) {
 	if !bytes.Equal(doc.Bytes(), expected) {
 		t.Fatalf(
 			"expected:\n% X\ngot:\n% X",
+			expected,
+			doc.Bytes(),
+		)
+	}
+}
+
+func TestSeparator(t *testing.T) {
+	tests := []struct {
+		name     string
+		char     byte
+		length   int
+		expected []byte
+	}{
+		{
+			name:     "equal separator",
+			char:     '=',
+			length:   5,
+			expected: []byte("====="),
+		},
+		{
+			name:     "dash separator",
+			char:     '-',
+			length:   3,
+			expected: []byte("---"),
+		},
+		{
+			name:     "zero length",
+			char:     '=',
+			length:   0,
+			expected: []byte{},
+		},
+		{
+			name:     "negative length",
+			char:     '=',
+			length:   -5,
+			expected: []byte{},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			doc := New()
+			doc.Separator(tt.char, tt.length)
+
+			if !bytes.Equal(doc.Bytes(), tt.expected) {
+				t.Fatalf(
+					"expected % X, got % X",
+					tt.expected,
+					doc.Bytes(),
+				)
+			}
+		})
+	}
+}
+
+func TestKeyValue(t *testing.T) {
+	tests := []struct {
+		name     string
+		key      string
+		value    string
+		width    int
+		expected []byte
+	}{
+		{
+			name:     "normal key value",
+			key:      "Subtotal",
+			value:    "Rp10.000",
+			width:    32,
+			expected: []byte("Subtotal                Rp10.000"),
+		},
+		{
+			name:     "exact width",
+			key:      "Total",
+			value:    "100",
+			width:    8,
+			expected: []byte("Total100"),
+		},
+		{
+			name:     "content exceeds width",
+			key:      "LongLabel",
+			value:    "123456",
+			width:    10,
+			expected: []byte("LongLabel123456"),
+		},
+		{
+			name:     "zero width",
+			key:      "Total",
+			value:    "100",
+			width:    0,
+			expected: []byte{},
+		},
+		{
+			name:     "negative width",
+			key:      "Total",
+			value:    "100",
+			width:    -1,
+			expected: []byte{},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			doc := New()
+			doc.KeyValue(tt.key, tt.value, tt.width)
+
+			if !bytes.Equal(doc.Bytes(), tt.expected) {
+				t.Fatalf(
+					"expected %q, got %q",
+					tt.expected,
+					doc.Bytes(),
+				)
+			}
+		})
+	}
+}
+
+func TestColumns(t *testing.T) {
+	tests := []struct {
+		name     string
+		width    int
+		values   []string
+		expected []byte
+	}{
+		{
+			name:     "three columns",
+			width:    30,
+			values:   []string{"QTY", "ITEM", "PRICE"},
+			expected: []byte("QTY       ITEM      PRICE"),
+		},
+		{
+			name:     "two columns",
+			width:    20,
+			values:   []string{"Subtotal", "10000"},
+			expected: []byte("Subtotal  10000"),
+		},
+		{
+			name:     "long column value",
+			width:    12,
+			values:   []string{"ABCDEFGHI", "123"},
+			expected: []byte("ABCDEF123"),
+		},
+		{
+			name:     "zero width",
+			width:    0,
+			values:   []string{"A", "B"},
+			expected: []byte{},
+		},
+		{
+			name:     "no values",
+			width:    20,
+			values:   []string{},
+			expected: []byte{},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			doc := New()
+			doc.Columns(tt.width, tt.values...)
+
+			if !bytes.Equal(doc.Bytes(), tt.expected) {
+				t.Fatalf(
+					"expected %q, got %q",
+					tt.expected,
+					doc.Bytes(),
+				)
+			}
+		})
+	}
+}
+
+func TestWrapText(t *testing.T) {
+	tests := []struct {
+		name     string
+		value    string
+		width    int
+		expected []byte
+	}{
+		{
+			name:     "normal wrapping",
+			value:    "Thermal Printer ESC POS Bluetooth",
+			width:    16,
+			expected: []byte("Thermal Printer\nESC POS\nBluetooth"),
+		},
+		{
+			name:     "single line",
+			value:    "Hello World",
+			width:    20,
+			expected: []byte("Hello World"),
+		},
+		{
+			name:     "multiple spaces",
+			value:    "Hello    World",
+			width:    11,
+			expected: []byte("Hello World"),
+		},
+		{
+			name:     "long word",
+			value:    "SuperLongWord",
+			width:    5,
+			expected: []byte("SuperLongWord"),
+		},
+		{
+			name:     "empty text",
+			value:    "",
+			width:    10,
+			expected: []byte{},
+		},
+		{
+			name:     "zero width",
+			value:    "Hello World",
+			width:    0,
+			expected: []byte{},
+		},
+		{
+			name:     "negative width",
+			value:    "Hello World",
+			width:    -1,
+			expected: []byte{},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			doc := New()
+			doc.WrapText(tt.value, tt.width)
+
+			if !bytes.Equal(doc.Bytes(), tt.expected) {
+				t.Fatalf(
+					"expected %q, got %q",
+					tt.expected,
+					doc.Bytes(),
+				)
+			}
+		})
+	}
+}
+
+// Integration Test Receipt Formatting
+func TestReceiptFormatting(t *testing.T) {
+	doc := New()
+
+	doc.Align(AlignCenter).
+		Text("MY STORE").
+		NewLine().
+		Separator('=', 32).
+		NewLine().
+		Align(AlignLeft).
+		Columns(32, "QTY", "ITEM", "PRICE").
+		NewLine().
+		KeyValue("Subtotal", "Rp10.000", 32).
+		NewLine().
+		KeyValue("Total", "Rp10.000", 32).
+		NewLine().
+		Separator('-', 32).
+		NewLine().
+		WrapText("Thank you for shopping with us", 16)
+
+	expected := []byte{
+		0x1B, 0x61, 0x01,
+	}
+	expected = append(expected, []byte("MY STORE\n")...)
+	expected = append(expected, []byte("================================\n")...)
+	expected = append(expected, []byte{
+		0x1B, 0x61, 0x00,
+	}...)
+	expected = append(expected, []byte("QTY       ITEM      PRICE\n")...)
+	expected = append(expected, []byte("Subtotal                Rp10.000\n")...)
+	expected = append(expected, []byte("Total                   Rp10.000\n")...)
+	expected = append(expected, []byte("--------------------------------\n")...)
+	expected = append(expected, []byte("Thank you for\nshopping with us")...)
+
+	if !bytes.Equal(doc.Bytes(), expected) {
+		t.Fatalf(
+			"expected:\n%q\ngot:\n%q",
 			expected,
 			doc.Bytes(),
 		)
