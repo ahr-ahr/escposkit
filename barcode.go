@@ -5,6 +5,7 @@ type BarcodeType byte
 
 const (
 	BarcodeEAN13   BarcodeType = 67
+	BarcodeEAN8    BarcodeType = 68
 	BarcodeCODE39  BarcodeType = 69
 	BarcodeCODE128 BarcodeType = 73
 )
@@ -100,6 +101,36 @@ func (d *Document) Barcode(value string, barcodeType BarcodeType) *Document {
 		}
 
 		data = []byte(value)
+
+	case BarcodeEAN8:
+		// EAN-8 supports exactly 7 or 8 numeric digits.
+		// The first 7 digits represent the barcode data.
+		// The 8th digit is the check digit.
+		//
+		// For 7-digit input, the check digit is calculated
+		// automatically.
+		//
+		// For 8-digit input, the check digit is validated
+		// before generating the barcode command.
+		if len(value) != 7 && len(value) != 8 {
+			return d
+		}
+
+		for i := 0; i < len(value); i++ {
+			if value[i] < '0' || value[i] > '9' {
+				return d
+			}
+		}
+
+		if len(value) == 7 {
+			checkDigit := calculateEAN8CheckDigit(value)
+			value += string([]byte{'0' + checkDigit})
+		} else if !validateEAN8(value) {
+			return d
+		}
+
+		data = []byte(value)
+		
 	default:
 		return d
 	}
@@ -134,4 +165,9 @@ func (d *Document) Code39(value string) *Document {
 // EAN13 appends an EAN-13 barcode to the document.
 func (d *Document) EAN13(value string) *Document {
 	return d.Barcode(value, BarcodeEAN13)
+}
+
+// EAN8 appends an EAN-8 barcode to the document.
+func (d *Document) EAN8(value string) *Document {
+	return d.Barcode(value, BarcodeEAN8)
 }
