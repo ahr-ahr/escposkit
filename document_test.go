@@ -516,12 +516,12 @@ func TestReceiptSequence(t *testing.T) {
 		0x1B, 0x61, 0x01, // Center
 		0x1B, 0x45, 0x01, // Bold ON
 		'T', 'O', 'K', 'O', ' ', 'E', 'S', 'C', 'P', 'O', 'S',
-		0x0A, // NewLine
+		0x0A,             // NewLine
 		0x1B, 0x45, 0x00, // Bold OFF
 		0x1B, 0x61, 0x00, // Left
 		'T', 'o', 't', 'a', 'l', ':', ' ',
 		'R', 'p', '1', '0', '.', '0', '0', '0',
-		0x0A, // NewLine
+		0x0A,             // NewLine
 		0x1B, 0x64, 0x03, // Feed 3 lines
 		0x1D, 0x56, 0x01, // Partial cut
 	}
