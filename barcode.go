@@ -9,6 +9,7 @@ const (
 	BarcodeEAN8    BarcodeType = 68
 	BarcodeCODE39  BarcodeType = 69
 	BarcodeITF     BarcodeType = 70
+	BarcodeCODABAR BarcodeType = 71
 	BarcodeCODE128 BarcodeType = 73
 )
 
@@ -180,6 +181,21 @@ func (d *Document) Barcode(value string, barcodeType BarcodeType) *Document {
 
 		data = []byte(value)
 
+	case BarcodeCODABAR:
+		// CODABAR requires a start and stop character:
+		// A, B, C, or D.
+		//
+		// Supported data characters:
+		// 0-9, -, $, :, /, ., +
+		//
+		// The total encoded data length must not exceed
+		// 255 bytes.
+		if !isValidCODABAR(value) {
+			return d
+		}
+
+		data = []byte(value)
+
 	default:
 		return d
 	}
@@ -229,4 +245,9 @@ func (d *Document) UPCA(value string) *Document {
 // ITF appends an Interleaved 2 of 5 barcode to the document.
 func (d *Document) ITF(value string) *Document {
 	return d.Barcode(value, BarcodeITF)
+}
+
+// CODABAR appends a CODABAR barcode to the document.
+func (d *Document) CODABAR(value string) *Document {
+	return d.Barcode(value, BarcodeCODABAR)
 }
