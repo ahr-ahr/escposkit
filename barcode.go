@@ -4,6 +4,7 @@ package escpos
 type BarcodeType byte
 
 const (
+	BarcodeUPCA    BarcodeType = 65
 	BarcodeEAN13   BarcodeType = 67
 	BarcodeEAN8    BarcodeType = 68
 	BarcodeCODE39  BarcodeType = 69
@@ -130,7 +131,36 @@ func (d *Document) Barcode(value string, barcodeType BarcodeType) *Document {
 		}
 
 		data = []byte(value)
-		
+
+	case BarcodeUPCA:
+		// UPC-A supports exactly 11 or 12 numeric digits.
+		// The first 11 digits represent the barcode data.
+		// The 12th digit is the check digit.
+		//
+		// For 11-digit input, the check digit is calculated
+		// automatically.
+		//
+		// For 12-digit input, the check digit is validated
+		// before generating the barcode command.
+		if len(value) != 11 && len(value) != 12 {
+			return d
+		}
+
+		for i := 0; i < len(value); i++ {
+			if value[i] < '0' || value[i] > '9' {
+				return d
+			}
+		}
+
+		if len(value) == 11 {
+			checkDigit := calculateUPCACheckDigit(value)
+			value += string([]byte{'0' + checkDigit})
+		} else if !validateUPCA(value) {
+			return d
+		}
+
+		data = []byte(value)
+
 	default:
 		return d
 	}
@@ -170,4 +200,9 @@ func (d *Document) EAN13(value string) *Document {
 // EAN8 appends an EAN-8 barcode to the document.
 func (d *Document) EAN8(value string) *Document {
 	return d.Barcode(value, BarcodeEAN8)
+}
+
+// UPCA appends a UPC-A barcode to the document.
+func (d *Document) UPCA(value string) *Document {
+	return d.Barcode(value, BarcodeUPCA)
 }
