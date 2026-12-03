@@ -4,13 +4,25 @@ package escpos
 // a sequence of printer commands.
 type Document struct {
 	commands [][]byte
+	config   Config
 }
 
-// New creates a new empty ESC/POS document.
+// New creates a new document with default configuration.
 func New() *Document {
+	doc, _ := NewWithConfig(DefaultConfig())
+	return doc
+}
+
+// NewWithConfig creates a new document with custom configuration.
+func NewWithConfig(config Config) (*Document, error) {
+	if err := config.Validate(); err != nil {
+		return nil, err
+	}
+
 	return &Document{
 		commands: make([][]byte, 0),
-	}
+		config:   config,
+	}, nil
 }
 
 // addCommand appends a command to the document.
