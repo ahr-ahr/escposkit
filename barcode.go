@@ -8,6 +8,7 @@ const (
 	BarcodeEAN13   BarcodeType = 67
 	BarcodeEAN8    BarcodeType = 68
 	BarcodeCODE39  BarcodeType = 69
+	BarcodeITF     BarcodeType = 70
 	BarcodeCODE128 BarcodeType = 73
 )
 
@@ -161,6 +162,24 @@ func (d *Document) Barcode(value string, barcodeType BarcodeType) *Document {
 
 		data = []byte(value)
 
+	case BarcodeITF:
+		// ITF supports numeric digits only.
+		// The data length must be even because digits
+		// are encoded in pairs.
+		//
+		// The maximum data length is 255 bytes.
+		if len(value) == 0 || len(value) > 255 || len(value)%2 != 0 {
+			return d
+		}
+
+		for i := 0; i < len(value); i++ {
+			if value[i] < '0' || value[i] > '9' {
+				return d
+			}
+		}
+
+		data = []byte(value)
+
 	default:
 		return d
 	}
@@ -205,4 +224,9 @@ func (d *Document) EAN8(value string) *Document {
 // UPCA appends a UPC-A barcode to the document.
 func (d *Document) UPCA(value string) *Document {
 	return d.Barcode(value, BarcodeUPCA)
+}
+
+// ITF appends an Interleaved 2 of 5 barcode to the document.
+func (d *Document) ITF(value string) *Document {
+	return d.Barcode(value, BarcodeITF)
 }
