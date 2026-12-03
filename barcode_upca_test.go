@@ -87,6 +87,16 @@ func TestValidateUPCA(t *testing.T) {
 			input: "03600 291452",
 			want:  false,
 		},
+		{
+			name:  "empty value",
+			input: "",
+			want:  false,
+		},
+		{
+			name:  "contains unicode digits",
+			input: "03600029145２",
+			want:  false,
+		},
 	}
 
 	for _, tt := range tests {

@@ -169,14 +169,8 @@ func (d *Document) Barcode(value string, barcodeType BarcodeType) *Document {
 		// are encoded in pairs.
 		//
 		// The maximum data length is 255 bytes.
-		if len(value) == 0 || len(value) > 255 || len(value)%2 != 0 {
+		if !isValidITF(value) {
 			return d
-		}
-
-		for i := 0; i < len(value); i++ {
-			if value[i] < '0' || value[i] > '9' {
-				return d
-			}
 		}
 
 		data = []byte(value)

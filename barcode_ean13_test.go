@@ -78,6 +78,16 @@ func TestValidateEAN13(t *testing.T) {
 			value: "40063813339 1",
 			valid: false,
 		},
+		{
+			name:  "empty value",
+			value: "",
+			valid: false,
+		},
+		{
+			name:  "contains unicode digits",
+			value: "40063813339１",
+			valid: false,
+		},
 	}
 
 	for _, tt := range tests {

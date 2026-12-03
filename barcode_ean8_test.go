@@ -87,6 +87,18 @@ func TestValidateEAN8(t *testing.T) {
 			input: "9638 074",
 			want:  false,
 		},
+
+		{
+			name:  "empty value",
+			input: "",
+			want:  false,
+		},
+
+		{
+			name:  "contains unicode digits",
+			input: "963850７",
+			want:  false,
+		},
 	}
 
 	for _, tt := range tests {

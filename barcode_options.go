@@ -2,7 +2,7 @@ package escpos
 
 // BarcodeHeight sets the barcode height in dots.
 func (d *Document) BarcodeHeight(height byte) *Document {
-	if height < 1 || height > 255 {
+	if height == 0 {
 		return d
 	}
 

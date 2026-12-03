@@ -51,6 +51,7 @@ func TestCode39InvalidCharacters(t *testing.T) {
 		"ABC_123",
 		"ABC\n123",
 		"ABCé",
+		"ABC*123",
 	}
 
 	for _, value := range values {
