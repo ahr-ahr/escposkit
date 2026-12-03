@@ -4,8 +4,9 @@ package escpos
 type BarcodeType byte
 
 const (
-	BarcodeCODE128 BarcodeType = 73
+	BarcodeEAN13   BarcodeType = 67
 	BarcodeCODE39  BarcodeType = 69
+	BarcodeCODE128 BarcodeType = 73
 )
 
 // Barcode appends a barcode command to the document.
@@ -18,6 +19,14 @@ func (d *Document) Barcode(value string, barcodeType BarcodeType) *Document {
 
 	switch barcodeType {
 	case BarcodeCODE128:
+		// CODE128-B supports printable ASCII characters 32-126.
+		// The barcode data starts with the "{B" prefix to
+		// select CODE128-B mode.
+		//
+		// Literal opening braces '{' must be escaped by
+		// doubling them to '{{'.
+		//
+		// The encoded data length must not exceed 255 bytes.
 		data = []byte("{B")
 
 		for i := 0; i < len(value); i++ {
@@ -63,6 +72,34 @@ func (d *Document) Barcode(value string, barcodeType BarcodeType) *Document {
 			data = append(data, char)
 		}
 
+	case BarcodeEAN13:
+		// EAN-13 supports exactly 12 or 13 numeric digits.
+		// The first 12 digits represent the barcode data.
+		// The 13th digit is the check digit.
+		//
+		// For 12-digit input, the check digit is calculated
+		// automatically.
+		//
+		// For 13-digit input, the check digit is validated
+		// before generating the barcode command.
+		if len(value) != 12 && len(value) != 13 {
+			return d
+		}
+
+		for i := 0; i < len(value); i++ {
+			if value[i] < '0' || value[i] > '9' {
+				return d
+			}
+		}
+
+		if len(value) == 12 {
+			checkDigit := calculateEAN13CheckDigit(value)
+			value += string([]byte{'0' + checkDigit})
+		} else if !validateEAN13(value) {
+			return d
+		}
+
+		data = []byte(value)
 	default:
 		return d
 	}
@@ -92,4 +129,9 @@ func (d *Document) Code128(value string) *Document {
 // Code39 appends a CODE39 barcode to the document.
 func (d *Document) Code39(value string) *Document {
 	return d.Barcode(value, BarcodeCODE39)
+}
+
+// EAN13 appends an EAN-13 barcode to the document.
+func (d *Document) EAN13(value string) *Document {
+	return d.Barcode(value, BarcodeEAN13)
 }
