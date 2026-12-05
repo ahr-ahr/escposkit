@@ -52,21 +52,64 @@ func (d *Document) RasterImageWithMode(img image.Image, mode RasterMode) *Docume
 	cmd[6] = yL
 	cmd[7] = yH
 
-	offset := 8
-	for y := 0; y < h; y++ {
-		for x := 0; x < w; x++ {
-			r, g, b, a := img.At(bounds.Min.X+x, bounds.Min.Y+y).RGBA()
-			// Treat mostly transparent pixels as white paper
-			if a < 0x8000 {
-				continue
-			}
+	const offset = 8
+	minX, minY := bounds.Min.X, bounds.Min.Y
 
-			// Standard luminance formula in 16-bit color space (0..65535)
-			lum := (299*r + 587*g + 114*b) / 1000
-			if lum < 0x8000 {
-				byteIdx := offset + y*widthBytes + (x / 8)
-				bitPos := uint(7 - (x % 8))
-				cmd[byteIdx] |= 1 << bitPos
+	switch src := img.(type) {
+	case *image.RGBA:
+		for y := 0; y < h; y++ {
+			rowOffset := offset + y*widthBytes
+			rowPix := src.Pix[src.PixOffset(minX, minY+y):]
+			for x := 0; x < w; x++ {
+				i := x * 4
+				if rowPix[i+3] < 0x80 {
+					continue
+				}
+				lum := (299*uint32(rowPix[i]) + 587*uint32(rowPix[i+1]) + 114*uint32(rowPix[i+2])) * 0x101 / 1000
+				if lum < 0x8000 {
+					cmd[rowOffset+(x>>3)] |= 1 << uint(7-(x&7))
+				}
+			}
+		}
+
+	case *image.NRGBA:
+		for y := 0; y < h; y++ {
+			rowOffset := offset + y*widthBytes
+			for x := 0; x < w; x++ {
+				r, g, b, a := src.NRGBAAt(minX+x, minY+y).RGBA()
+				if a < 0x8000 {
+					continue
+				}
+				lum := (299*r + 587*g + 114*b) / 1000
+				if lum < 0x8000 {
+					cmd[rowOffset+(x>>3)] |= 1 << uint(7-(x&7))
+				}
+			}
+		}
+
+	case *image.Gray:
+		for y := 0; y < h; y++ {
+			rowOffset := offset + y*widthBytes
+			rowPix := src.Pix[src.PixOffset(minX, minY+y):]
+			for x := 0; x < w; x++ {
+				if rowPix[x] < 0x80 {
+					cmd[rowOffset+(x>>3)] |= 1 << uint(7-(x&7))
+				}
+			}
+		}
+
+	default:
+		for y := 0; y < h; y++ {
+			rowOffset := offset + y*widthBytes
+			for x := 0; x < w; x++ {
+				r, g, b, a := img.At(minX+x, minY+y).RGBA()
+				if a < 0x8000 {
+					continue
+				}
+				lum := (299*r + 587*g + 114*b) / 1000
+				if lum < 0x8000 {
+					cmd[rowOffset+(x>>3)] |= 1 << uint(7-(x&7))
+				}
 			}
 		}
 	}
