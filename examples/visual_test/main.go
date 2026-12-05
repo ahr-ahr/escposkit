@@ -2,6 +2,8 @@ package main
 
 import (
 	"fmt"
+	"image"
+	"image/color"
 	"net"
 	"os"
 	"time"
@@ -9,13 +11,60 @@ import (
 	escpos "github.com/ahr-ahr/escposkit"
 )
 
+// makeStoreLogo generates a simple 64x32 monochrome geometric logo.
+func makeStoreLogo() image.Image {
+	const w, h = 64, 32
+	img := image.NewRGBA(image.Rect(0, 0, w, h))
+
+	// Fill white background
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			img.Set(x, y, color.White)
+		}
+	}
+
+	// Draw outer border (2px)
+	for y := 0; y < h; y++ {
+		for x := 0; x < w; x++ {
+			if x < 2 || x >= w-2 || y < 2 || y >= h-2 {
+				img.Set(x, y, color.Black)
+			}
+		}
+	}
+
+	// Draw simple coffee cup icon inside
+	for y := 10; y < 24; y++ {
+		for x := 20; x < 42; x++ {
+			img.Set(x, y, color.Black)
+		}
+	}
+	// Cup handle
+	for y := 13; y < 21; y++ {
+		for x := 42; x < 47; x++ {
+			if y == 13 || y == 14 || y == 19 || y == 20 || x >= 45 {
+				img.Set(x, y, color.Black)
+			}
+		}
+	}
+	// Saucer
+	for y := 25; y < 27; y++ {
+		for x := 16; x < 46; x++ {
+			img.Set(x, y, color.Black)
+		}
+	}
+
+	return img
+}
+
 func main() {
 	const width = 32
 
 	doc := escpos.New().
 		Initialize().
-		// Header Toko
+		// Logo & Header Toko
 		Align(escpos.AlignCenter).
+		RasterImage(makeStoreLogo()).
+		NewLine().
 		Bold(true).
 		FontSize(2, 2).
 		Text("KOPI NUSANTARA").
@@ -92,7 +141,8 @@ func main() {
 		NewLine().
 		QRCode("https://github.com/ahr-ahr/escposkit").
 		NewLine().
-		FeedAndCut(3, escpos.CutPartial)
+		FeedAndCut(3, escpos.CutPartial).
+		OpenDrawer()
 
 	raw := doc.Bytes()
 
