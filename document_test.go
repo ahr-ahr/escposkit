@@ -234,13 +234,13 @@ func TestFontSize(t *testing.T) {
 			name:     "double width",
 			width:    2,
 			height:   1,
-			expected: []byte{0x1D, 0x21, 0x01},
+			expected: []byte{0x1D, 0x21, 0x10},
 		},
 		{
 			name:     "double height",
 			width:    1,
 			height:   2,
-			expected: []byte{0x1D, 0x21, 0x10},
+			expected: []byte{0x1D, 0x21, 0x01},
 		},
 		{
 			name:     "maximum size",

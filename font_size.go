@@ -7,7 +7,7 @@ func (d *Document) FontSize(width, height byte) *Document {
 		return d
 	}
 
-	value := (width - 1) | ((height - 1) << 4)
+	value := ((width - 1) << 4) | (height - 1)
 
 	d.addCommand([]byte{
 		0x1D,
