@@ -11,15 +11,17 @@ import (
 	escpos "github.com/ahr-ahr/escposkit"
 )
 
-// makeStoreLogo generates a simple 64x32 monochrome geometric logo.
+// makeStoreLogo generates a 64x32 logo with grayscale shading to showcase dithering.
 func makeStoreLogo() image.Image {
 	const w, h = 64, 32
 	img := image.NewRGBA(image.Rect(0, 0, w, h))
 
-	// Fill white background
+	// Fill subtle vertical grayscale gradient background (light gray to white)
 	for y := 0; y < h; y++ {
+		shade := uint8(190 + (y*65)/h)
+		c := color.RGBA{R: shade, G: shade, B: shade, A: 255}
 		for x := 0; x < w; x++ {
-			img.Set(x, y, color.White)
+			img.Set(x, y, c)
 		}
 	}
 
@@ -32,10 +34,11 @@ func makeStoreLogo() image.Image {
 		}
 	}
 
-	// Draw simple coffee cup icon inside
+	// Draw coffee cup with horizontal shading (dark left -> medium gray right)
 	for y := 10; y < 24; y++ {
 		for x := 20; x < 42; x++ {
-			img.Set(x, y, color.Black)
+			shade := uint8((x - 20) * 140 / 22)
+			img.Set(x, y, color.RGBA{R: shade, G: shade, B: shade, A: 255})
 		}
 	}
 	// Cup handle
@@ -61,9 +64,12 @@ func main() {
 
 	doc := escpos.New().
 		Initialize().
-		// Logo & Header Toko
+		// Logo & Header Toko (menggunakan Atkinson Dithering)
 		Align(escpos.AlignCenter).
-		RasterImage(makeStoreLogo()).
+		RasterImageWithOptions(makeStoreLogo(), escpos.RasterOptions{
+			Mode:   escpos.RasterNormal,
+			Dither: escpos.DitherAtkinson,
+		}).
 		NewLine().
 		Bold(true).
 		FontSize(2, 2).
@@ -81,29 +87,28 @@ func main() {
 		Align(escpos.AlignLeft).
 		KeyValue("No. Struk", "INV-20261205-0042", width).
 		NewLine().
-		KeyValue("Tanggal", "05/12/2026 21:37", width).
+		KeyValue("Tanggal", "06/12/2026 13:24", width).
 		NewLine().
 		KeyValue("Kasir", "Budi", width).
 		NewLine().
 		KeyValue("Tipe", "Dine In - Meja 04", width).
 		NewLine().
 		Separator('-', width).
-		NewLine().
-		// Daftar Item
-		Text("Es Kopi Susu Gula Aren (L)").
-		NewLine().
-		KeyValue("  2 x 22.000", "44.000", width).
-		NewLine().
-		Text("Caramel Macchiato (Hot)").
-		NewLine().
-		KeyValue("  1 x 28.000", "28.000", width).
-		NewLine().
-		Text("Croissant Butter").
-		NewLine().
-		KeyValue("  1 x 18.000", "18.000", width).
-		NewLine().
-		Separator('-', width).
-		NewLine().
+		NewLine()
+
+	// Daftar Item menggunakan Table Builder (18 + 4 + 10 = 32 chars)
+	doc.NewTable(
+		escpos.Column{Width: 18, Align: escpos.AlignLeft},
+		escpos.Column{Width: 4, Align: escpos.AlignCenter},
+		escpos.Column{Width: 10, Align: escpos.AlignRight},
+	).
+		Row("Item", "Qty", "Subtotal").
+		Separator('-').
+		Row("Es Kopi Susu Gula Aren (L)", "2x", "44.000").
+		Row("Caramel Macchiato (Hot)", "1x", "28.000").
+		Row("Croissant Butter", "1x", "18.000").
+		Separator('-').
+		Done().
 		// Ringkasan Pembayaran
 		KeyValue("Subtotal", "90.000", width).
 		NewLine().
