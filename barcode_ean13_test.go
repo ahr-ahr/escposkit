@@ -23,6 +23,11 @@ func TestCalculateEAN13CheckDigit(t *testing.T) {
 			value:    "590123412345",
 			expected: 7,
 		},
+		{
+			name:     "invalid length",
+			value:    "12345",
+			expected: 0,
+		},
 	}
 
 	for _, tt := range tests {

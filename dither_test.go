@@ -98,6 +98,56 @@ func TestRasterImageWithOptions_TransparentPixels(t *testing.T) {
 	}
 }
 
+func TestRasterImageWithOptions_ImageTypesAndInvalidMode(t *testing.T) {
+	// 8x1 pattern: pixel 0 transparent, pixel 1 black, sisanya white -> 1 printed bit
+	rgba := image.NewRGBA(image.Rect(0, 0, 8, 1))
+	nrgba := image.NewNRGBA(image.Rect(0, 0, 8, 1))
+	rgba64 := image.NewRGBA64(image.Rect(0, 0, 8, 1))
+
+	for x := 0; x < 8; x++ {
+		rgba.SetRGBA(x, 0, color.RGBA{255, 255, 255, 255})
+		nrgba.SetNRGBA(x, 0, color.NRGBA{255, 255, 255, 255})
+		rgba64.SetRGBA64(x, 0, color.RGBA64{0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF})
+	}
+
+	rgba.SetRGBA(0, 0, color.RGBA{0, 0, 0, 0})
+	rgba.SetRGBA(1, 0, color.RGBA{0, 0, 0, 255})
+
+	nrgba.SetNRGBA(0, 0, color.NRGBA{0, 0, 0, 0})
+	nrgba.SetNRGBA(1, 0, color.NRGBA{0, 0, 0, 255})
+
+	rgba64.SetRGBA64(0, 0, color.RGBA64{0, 0, 0, 0})
+	rgba64.SetRGBA64(1, 0, color.RGBA64{0, 0, 0, 0xFFFF})
+
+	tests := []struct {
+		name string
+		img  image.Image
+	}{
+		{"RGBA", rgba},
+		{"NRGBA", nrgba},
+		{"RGBA64_Default", rgba64},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			// Threshold 127 agar melewati fast-path (128) dan masuk ke addRowLuminance,
+			// sekaligus mengetes fallback Mode tidak valid (99 -> RasterNormal)
+			got := New().RasterImageWithOptions(tc.img, RasterOptions{
+				Mode:      RasterMode(99),
+				Dither:    DitherThreshold,
+				Threshold: 127,
+			}).Bytes()
+
+			if got[3] != byte(RasterNormal) {
+				t.Fatalf("%s: expected fallback mode 0x00, got 0x%02X", tc.name, got[3])
+			}
+			if bits := countPrintedBits(got); bits != 1 {
+				t.Fatalf("%s: expected 1 printed bit, got %d", tc.name, bits)
+			}
+		})
+	}
+}
+
 func BenchmarkRasterImage_FloydSteinberg_384x128(b *testing.B) {
 	img := makeGrayImage(384, 128, 128)
 	opts := RasterOptions{Dither: DitherFloydSteinberg}
