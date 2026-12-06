@@ -36,5 +36,5 @@ jobs:
           body: |
             ### Installation
             ```bash
-            go get [github.com/ahr-ahr/escposkit@$](https://github.com/ahr-ahr/escposkit@$){{ github.ref_name }}
+            go get github.com/ahr-ahr/escposkit@${{ github.ref_name }}
             ```
