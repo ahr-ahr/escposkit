@@ -89,3 +89,57 @@ func TestRasterImageWithMode_AndTransparency(t *testing.T) {
 		t.Fatalf("expected fallback mode 0x00, got 0x%02X", gotFallback[3])
 	}
 }
+
+func TestRasterImage_ImageTypes(t *testing.T) {
+	// Target 8x1 pattern: pixel 0 transparent/white, pixel 1 & 3 black -> 01010000 (0x50)
+	want := []byte{
+		0x1D, 0x76, 0x30, 0x00,
+		0x01, 0x00,
+		0x01, 0x00,
+		0x50,
+	}
+
+	// 1. *image.NRGBA
+	nrgba := image.NewNRGBA(image.Rect(0, 0, 8, 1))
+	for x := 0; x < 8; x++ {
+		nrgba.SetNRGBA(x, 0, color.NRGBA{255, 255, 255, 255})
+	}
+	nrgba.SetNRGBA(0, 0, color.NRGBA{0, 0, 0, 0})   // transparent
+	nrgba.SetNRGBA(1, 0, color.NRGBA{0, 0, 0, 255}) // black
+	nrgba.SetNRGBA(3, 0, color.NRGBA{0, 0, 0, 255}) // black
+
+	// 2. *image.Gray
+	gray := image.NewGray(image.Rect(0, 0, 8, 1))
+	for x := 0; x < 8; x++ {
+		gray.SetGray(x, 0, color.Gray{Y: 255})
+	}
+	gray.SetGray(1, 0, color.Gray{Y: 0})
+	gray.SetGray(3, 0, color.Gray{Y: 0})
+
+	// 3. Fallback / default (*image.RGBA64)
+	rgba64 := image.NewRGBA64(image.Rect(0, 0, 8, 1))
+	for x := 0; x < 8; x++ {
+		rgba64.SetRGBA64(x, 0, color.RGBA64{0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF})
+	}
+	rgba64.SetRGBA64(0, 0, color.RGBA64{0, 0, 0, 0})      // transparent
+	rgba64.SetRGBA64(1, 0, color.RGBA64{0, 0, 0, 0xFFFF}) // black
+	rgba64.SetRGBA64(3, 0, color.RGBA64{0, 0, 0, 0xFFFF}) // black
+
+	tests := []struct {
+		name string
+		img  image.Image
+	}{
+		{"NRGBA", nrgba},
+		{"Gray", gray},
+		{"RGBA64_Default", rgba64},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got := New().RasterImage(tc.img).Bytes()
+			if !bytes.Equal(got, want) {
+				t.Fatalf("%s: got % X, want % X", tc.name, got, want)
+			}
+		})
+	}
+}
