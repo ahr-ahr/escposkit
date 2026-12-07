@@ -26,3 +26,37 @@ func TestAlign(t *testing.T) {
 		})
 	}
 }
+
+func TestFont(t *testing.T) {
+	tests := []struct {
+		name string
+		font FontType
+		want []byte
+	}{
+		{
+			name: "Font A",
+			font: FontA,
+			want: []byte{0x1B, 0x4D, 0x00},
+		},
+		{
+			name: "Font B",
+			font: FontB,
+			want: []byte{0x1B, 0x4D, 0x01},
+		},
+		{
+			name: "invalid font",
+			font: FontType(2),
+			want: nil,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			doc := New().Font(tt.font)
+
+			if got := doc.Bytes(); !bytes.Equal(got, tt.want) {
+				t.Errorf("Font(%d) = %v, want %v", tt.font, got, tt.want)
+			}
+		})
+	}
+}

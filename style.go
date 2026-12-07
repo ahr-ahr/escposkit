@@ -9,6 +9,16 @@ const (
 	AlignRight
 )
 
+// FontType represents the built-in printer character font.
+type FontType byte
+
+const (
+	// FontA selects the standard font (typically 12x24 dots).
+	FontA FontType = 0
+	// FontB selects the compressed font (typically 9x17 dots).
+	FontB FontType = 1
+)
+
 // Align sets the text alignment.
 func (d *Document) Align(alignment Alignment) *Document {
 	if alignment > AlignRight {
@@ -175,6 +185,21 @@ func (d *Document) Columns(width int, values ...string) *Document {
 	}
 
 	d.addCommand(line)
+
+	return d
+}
+
+// Font selects the character font using ESC M n.
+func (d *Document) Font(font FontType) *Document {
+	if font > FontB {
+		return d
+	}
+
+	d.addCommand([]byte{
+		0x1B,
+		0x4D,
+		byte(font),
+	})
 
 	return d
 }

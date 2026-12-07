@@ -70,3 +70,21 @@ func (d *Document) OpenDrawerWithPulse(pin DrawerPin, onTime, offTime byte) *Doc
 
 	return d
 }
+
+// Beep sounds the printer's internal buzzer using ESC B n t.
+// count is the number of beeps (1-9) and duration is the beep length
+// in units of 100ms (1-9). Invalid values are ignored.
+func (d *Document) Beep(count, duration byte) *Document {
+	if count < 1 || count > 9 || duration < 1 || duration > 9 {
+		return d
+	}
+
+	d.addCommand([]byte{
+		0x1B,
+		0x42,
+		count,
+		duration,
+	})
+
+	return d
+}

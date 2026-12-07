@@ -56,3 +56,59 @@ func TestOpenDrawerWithPulse(t *testing.T) {
 		})
 	}
 }
+
+func TestBeep(t *testing.T) {
+	tests := []struct {
+		name     string
+		count    byte
+		duration byte
+		want     []byte
+	}{
+		{
+			name:     "valid single short beep",
+			count:    1,
+			duration: 1,
+			want:     []byte{0x1B, 0x42, 0x01, 0x01},
+		},
+		{
+			name:     "valid maximum beep",
+			count:    9,
+			duration: 9,
+			want:     []byte{0x1B, 0x42, 0x09, 0x09},
+		},
+		{
+			name:     "count too low",
+			count:    0,
+			duration: 2,
+			want:     nil,
+		},
+		{
+			name:     "count too high",
+			count:    10,
+			duration: 2,
+			want:     nil,
+		},
+		{
+			name:     "duration too low",
+			count:    2,
+			duration: 0,
+			want:     nil,
+		},
+		{
+			name:     "duration too high",
+			count:    2,
+			duration: 10,
+			want:     nil,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			doc := New().Beep(tt.count, tt.duration)
+
+			if got := doc.Bytes(); !bytes.Equal(got, tt.want) {
+				t.Errorf("Beep(%d, %d) = %v, want %v", tt.count, tt.duration, got, tt.want)
+			}
+		})
+	}
+}
