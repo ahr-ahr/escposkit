@@ -1,5 +1,29 @@
 package escpos
 
+// Alignment represents text alignment modes.
+type Alignment byte
+
+const (
+	AlignLeft Alignment = iota
+	AlignCenter
+	AlignRight
+)
+
+// Align sets the text alignment.
+func (d *Document) Align(alignment Alignment) *Document {
+	if alignment > AlignRight {
+		return d
+	}
+
+	d.addCommand([]byte{
+		0x1B,
+		0x61,
+		byte(alignment),
+	})
+
+	return d
+}
+
 // Bold enables or disables bold text.
 func (d *Document) Bold(enabled bool) *Document {
 	var value byte
@@ -47,6 +71,110 @@ func (d *Document) Invert(enabled bool) *Document {
 		0x42,
 		value,
 	})
+
+	return d
+}
+
+// FontSize sets the character width and height multiplier.
+// Valid values are 1 through 8.
+func (d *Document) FontSize(width, height byte) *Document {
+	if width < 1 || width > 8 || height < 1 || height > 8 {
+		return d
+	}
+
+	value := ((width - 1) << 4) | (height - 1)
+
+	d.addCommand([]byte{
+		0x1D,
+		0x21,
+		value,
+	})
+
+	return d
+}
+
+// NormalSize restores the normal character size.
+func (d *Document) NormalSize() *Document {
+	return d.FontSize(1, 1)
+}
+
+// Separator appends a separator line using the specified character and length.
+func (d *Document) Separator(char byte, length int) *Document {
+	if length <= 0 {
+		return d
+	}
+
+	line := make([]byte, length)
+
+	for i := range line {
+		line[i] = char
+	}
+
+	d.addCommand(line)
+
+	return d
+}
+
+// KeyValue appends a left-aligned key and right-aligned value.
+func (d *Document) KeyValue(key, value string, width int) *Document {
+	if width <= 0 {
+		return d
+	}
+
+	line := key + value
+
+	if len(line) < width {
+		padding := width - len(line)
+		line = key + string(makeSpaces(padding)) + value
+	}
+
+	d.addCommand([]byte(line))
+
+	return d
+}
+
+func makeSpaces(count int) []byte {
+	spaces := make([]byte, count)
+
+	for i := range spaces {
+		spaces[i] = ' '
+	}
+
+	return spaces
+}
+
+// Columns appends text in equally sized columns.
+func (d *Document) Columns(width int, values ...string) *Document {
+	if width <= 0 || len(values) == 0 {
+		return d
+	}
+
+	columnWidth := width / len(values)
+
+	var line []byte
+
+	for i, value := range values {
+		if i == len(values)-1 {
+			line = append(line, []byte(value)...)
+			break
+		}
+
+		column := []byte(value)
+
+		if len(column) > columnWidth {
+			column = column[:columnWidth]
+		}
+
+		line = append(line, column...)
+
+		padding := columnWidth - len(column)
+
+		for j := 0; j < padding; j++ {
+			line = append(line, ' ')
+		}
+	}
+
+	d.addCommand(line)
 
 	return d
 }
