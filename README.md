@@ -6,18 +6,19 @@ A lightweight, zero-dependency ESC/POS command generation library written in Go.
 
 ESCPosKit builds receipt documents using a fluent API and encodes them into raw ESC/POS byte sequences for compatible thermal receipt printers (58mm / 80mm).
 
-It is strictly a **command generator**—not a printer driver or POS application—so the resulting `[]byte` payload can be sent over any transport layer (TCP/LAN, USB, Serial, or Bluetooth).
+It is strictly a **command generator**—not a printer driver or POS application—so the resulting `[]byte` payload can be sent over any transport layer (TCP/LAN, USB, Serial, or Bluetooth) via `Bytes()` or `io.WriterTo`.
 
 ## Features
 
 - **Zero External Dependencies:** Built purely with the Go standard library.
-- **Text & Styling:** Bold, underline, inverted text, font sizing (`GS !`), and alignment (`left`, `center`, `right`).
+- **Text & Styling:** Bold, underline, inverted text, built-in fonts (`ESC M` Font A/B), font sizing (`GS !`), and alignment (`left`, `center`, `right`).
 - **Character Encoding & Code Pages:** Emit `ESC t n` and automatically encode non-ASCII characters (PC437, Windows-1252, PC858) with safe `?` fallback.
 - **Layout & Tables:** Structured multi-column tables with alignment and word wrapping, key-value rows, separators, and line spacing (`ESC 2`, `ESC 3`).
-- **Paper & Hardware Control:** Paper feed, partial/full cut (`GS V`), printer initialization (`ESC @`), and cash drawer kick-out pulses (`ESC p`).
+- **Paper & Hardware Control:** Paper feed, partial/full cut (`GS V`), printer initialization (`ESC @`), buzzer/beep (`ESC B`), and cash drawer kick-out pulses (`ESC p`).
 - **1D Barcodes:** Code128, Code39, EAN-13, EAN-8, UPC-A, ITF, and CODABAR with configurable height, width, and HRI position.
 - **2D QR Codes:** Native ESC/POS QR code generation (`GS ( k`).
 - **Raster Images & Dithering:** Print any Go `image.Image` using `GS v 0` with threshold, Floyd-Steinberg, or Atkinson dithering.
+- **Streaming & Buffer Reuse:** Implements `io.WriterTo` (`WriteTo`) for zero-copy streaming and `Reset()` to reuse document buffers across receipts.
 
 ## Installation
 
@@ -70,6 +71,7 @@ func main() {
 		NewLine().
 		QRCode("https://github.com/ahr-ahr/escposkit").NewLine().
 		FeedAndCut(3, escpos.CutPartial).
+		Beep(1, 2).
 		OpenDrawer()
 
 	// Send raw ESC/POS bytes to a network thermal printer (port 9100)
@@ -79,7 +81,7 @@ func main() {
 	}
 	defer conn.Close()
 
-	if _, err := conn.Write(doc.Bytes()); err != nil {
+	if _, err := doc.WriteTo(conn); err != nil {
 		log.Fatal(err)
 	}
 }
