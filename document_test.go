@@ -2,8 +2,16 @@ package escpos
 
 import (
 	"bytes"
+	"errors"
+	"io"
 	"testing"
 )
+
+type errWriter struct {
+	failAfter int
+	written   int
+	err       error
+}
 
 func TestNewDocument(t *testing.T) {
 	doc := New()
@@ -829,5 +837,107 @@ func TestAddCommand_Empty(t *testing.T) {
 
 	if len(doc.Bytes()) != 0 {
 		t.Fatalf("expected empty bytes, got % X", doc.Bytes())
+	}
+}
+
+func TestDocumentReset(t *testing.T) {
+	cfg := DefaultConfig()
+	doc, err := NewWithConfig(cfg)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	doc.Initialize().
+		CodePage(CodePageWPC1252).
+		Text("Hello ×2").
+		NewLine()
+
+	if len(doc.Bytes()) == 0 {
+		t.Fatal("expected non-empty document before Reset")
+	}
+
+	ret := doc.Reset()
+	if ret != doc {
+		t.Error("expected Reset to return the same document pointer")
+	}
+
+	if len(doc.Bytes()) != 0 {
+		t.Errorf("expected empty document after Reset, got %v", doc.Bytes())
+	}
+
+	if doc.codePage != CodePageUTF8 {
+		t.Errorf("expected codePage reset to CodePageUTF8, got %v", doc.codePage)
+	}
+
+	if doc.config != cfg {
+		t.Error("expected Reset to preserve document config")
+	}
+
+	// Verify document can be reused cleanly after Reset.
+	doc.Text("New")
+	if !bytes.Equal(doc.Bytes(), []byte("New")) {
+		t.Errorf("expected %v, got %v", []byte("New"), doc.Bytes())
+	}
+}
+
+func (e *errWriter) Write(p []byte) (int, error) {
+	if e.written >= e.failAfter {
+		return 0, e.err
+	}
+	e.written += len(p)
+	return len(p), nil
+}
+
+func TestDocumentWriteTo(t *testing.T) {
+	// Compile-time check that *Document implements io.WriterTo.
+	var _ io.WriterTo = (*Document)(nil)
+
+	doc := New().
+		Initialize().
+		Text("Hello").
+		NewLine()
+
+	var buf bytes.Buffer
+	n, err := doc.WriteTo(&buf)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+
+	expected := doc.Bytes()
+	if n != int64(len(expected)) {
+		t.Errorf("expected %d bytes written, got %d", len(expected), n)
+	}
+
+	if !bytes.Equal(buf.Bytes(), expected) {
+		t.Errorf("expected %v, got %v", expected, buf.Bytes())
+	}
+}
+
+func TestDocumentWriteToNilWriter(t *testing.T) {
+	doc := New().Text("Hello")
+
+	n, err := doc.WriteTo(nil)
+	if err == nil {
+		t.Fatal("expected error for nil writer, got nil")
+	}
+	if n != 0 {
+		t.Errorf("expected 0 bytes written, got %d", n)
+	}
+}
+
+func TestDocumentWriteToError(t *testing.T) {
+	doc := New().
+		Initialize(). // 2 bytes
+		Text("Hello") // 5 bytes
+
+	sentinel := errors.New("broken pipe")
+	w := &errWriter{failAfter: 2, err: sentinel}
+
+	n, err := doc.WriteTo(w)
+	if !errors.Is(err, sentinel) {
+		t.Errorf("expected error %v, got %v", sentinel, err)
+	}
+	if n != 2 {
+		t.Errorf("expected 2 bytes written before error, got %d", n)
 	}
 }
