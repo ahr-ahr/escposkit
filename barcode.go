@@ -13,6 +13,55 @@ const (
 	BarcodeCODE128 BarcodeType = 73
 )
 
+// BarcodeHRIPosition represents the position of barcode text.
+type BarcodeHRIPosition byte
+
+const (
+	BarcodeHRINone   BarcodeHRIPosition = 0
+	BarcodeHRITop    BarcodeHRIPosition = 1
+	BarcodeHRIBottom BarcodeHRIPosition = 2
+	BarcodeHRIBoth   BarcodeHRIPosition = 3
+)
+
+// BarcodeHeight sets the barcode height in dots.
+func (d *Document) BarcodeHeight(height byte) *Document {
+	if height == 0 {
+		return d
+	}
+
+	d.addCommand([]byte{
+		0x1D, 0x68, height,
+	})
+
+	return d
+}
+
+// BarcodeWidth sets the barcode module width.
+func (d *Document) BarcodeWidth(width byte) *Document {
+	if width < 2 || width > 6 {
+		return d
+	}
+
+	d.addCommand([]byte{
+		0x1D, 0x77, width,
+	})
+
+	return d
+}
+
+// BarcodeHRI sets the position of human-readable barcode text.
+func (d *Document) BarcodeHRI(position BarcodeHRIPosition) *Document {
+	if position > BarcodeHRIBoth {
+		return d
+	}
+
+	d.addCommand([]byte{
+		0x1D, 0x48, byte(position),
+	})
+
+	return d
+}
+
 // Barcode appends a barcode command to the document.
 func (d *Document) Barcode(value string, barcodeType BarcodeType) *Document {
 	if value == "" {
