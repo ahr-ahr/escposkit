@@ -37,3 +37,12 @@ func (d *Document) addCommand(command []byte) {
 
 	d.commands = append(d.commands, copied)
 }
+
+// Reset clears all buffered commands and resets the active code page
+// to the default (CodePageUTF8) while preserving the document configuration.
+// The underlying command slice capacity is retained for reuse.
+func (d *Document) Reset() *Document {
+	d.commands = d.commands[:0]
+	d.codePage = CodePageUTF8
+	return d
+}
