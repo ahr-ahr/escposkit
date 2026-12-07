@@ -2,7 +2,7 @@ package escpos
 
 // Text appends plain text to the document.
 func (d *Document) Text(value string) *Document {
-	d.addCommand([]byte(value))
+	d.addCommand(d.encodeText(value))
 	return d
 }
 

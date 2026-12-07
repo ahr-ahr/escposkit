@@ -1,6 +1,7 @@
 package escpos
 
 import (
+	"strings"
 	"testing"
 )
 
@@ -63,14 +64,54 @@ func TestTable_EmptyColumns(t *testing.T) {
 	}
 }
 
+func TestTable_EdgeCases(t *testing.T) {
+	// 1. Separator(0) fallback ke '-', cell kosong, baris kosong (\n\n), & hard-break setelah kata pendek
+	doc := New()
+	doc.NewTable(
+		Column{Width: 5, Align: AlignLeft},
+		Column{Width: 0, Align: AlignLeft}, // diabaikan
+	).
+		Separator(0).
+		Row("").
+		Row("A\n\nB").
+		Row("Hi ABCDEFGH")
+
+	got := string(doc.Bytes())
+	want := "" +
+		"-----\n" +
+		"     \n" +
+		"A    \n" +
+		"     \n" +
+		"B    \n" +
+		"Hi   \n" +
+		"ABCDE\n" +
+		"FGH  \n"
+
+	if got != want {
+		t.Fatalf("Edge cases mismatch.\nGot:\n%q\nWant:\n%q", got, want)
+	}
+
+	// 2. Direct test wrapText dengan width <= 0
+	if lines := wrapText("test", 0); lines != nil {
+		t.Fatalf("expected nil for width <= 0, got %v", lines)
+	}
+
+	// 3. Direct test writeAligned saat teks melebihi width (truncation)
+	var sb strings.Builder
+	writeAligned(&sb, "ABCDEF", 3, AlignLeft)
+	if sb.String() != "ABC" {
+		t.Fatalf("expected truncated 'ABC', got %q", sb.String())
+	}
+}
+
 func BenchmarkTable_ReceiptItems(b *testing.B) {
 	cols := []Column{
 		{Width: 16, Align: AlignLeft},
 		{Width: 4, Align: AlignCenter},
 		{Width: 12, Align: AlignRight},
 	}
-	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
+	
+	for b.Loop() {
 		doc := New()
 		doc.NewTable(cols...).
 			Row("Item", "Qty", "Subtotal").

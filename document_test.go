@@ -809,3 +809,25 @@ func TestReceiptFormatting(t *testing.T) {
 		)
 	}
 }
+
+func TestNewWithConfig_Invalid(t *testing.T) {
+	// Zero-value Config{} biasanya gagal Validate() (misal lebar kertas 0)
+	doc, err := NewWithConfig(Config{})
+	if err == nil {
+		t.Fatal("expected error for invalid config, got nil")
+	}
+	if doc != nil {
+		t.Fatalf("expected nil document on error, got %v", doc)
+	}
+}
+
+func TestAddCommand_Empty(t *testing.T) {
+	doc := New()
+	doc.addCommand(nil)
+	doc.addCommand([]byte{})
+	doc.Text("")
+
+	if len(doc.Bytes()) != 0 {
+		t.Fatalf("expected empty bytes, got % X", doc.Bytes())
+	}
+}

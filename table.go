@@ -71,7 +71,7 @@ func (t *Table) Row(cells ...string) *Table {
 		sb.WriteByte('\n')
 	}
 
-	t.doc.addCommand([]byte(sb.String()))
+	t.doc.addCommand(t.doc.encodeText(sb.String()))
 	return t
 }
 
@@ -89,7 +89,7 @@ func (t *Table) Separator(char rune) *Table {
 		sb.WriteRune(char)
 	}
 	sb.WriteByte('\n')
-	t.doc.addCommand([]byte(sb.String()))
+	t.doc.addCommand(t.doc.encodeText(sb.String()))
 	return t
 }
 

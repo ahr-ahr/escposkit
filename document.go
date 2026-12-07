@@ -5,6 +5,7 @@ package escpos
 type Document struct {
 	commands [][]byte
 	config   Config
+	codePage CodePage
 }
 
 // New creates a new document with default configuration.
