@@ -941,3 +941,24 @@ func TestDocumentWriteToError(t *testing.T) {
 		t.Errorf("expected 2 bytes written before error, got %d", n)
 	}
 }
+
+func TestRaw(t *testing.T) {
+	input := []byte{0x1B, 0x40, 0x1B, 0x61, 0x01}
+	doc := New().Raw(input)
+
+	// Mutate input slice to verify defensive copy.
+	input[0] = 0xFF
+
+	want := []byte{0x1B, 0x40, 0x1B, 0x61, 0x01}
+	if got := doc.Bytes(); !bytes.Equal(got, want) {
+		t.Errorf("Raw() = %v, want %v", got, want)
+	}
+}
+
+func TestRawEmpty(t *testing.T) {
+	doc := New().Raw(nil).Raw([]byte{})
+
+	if got := doc.Bytes(); len(got) != 0 {
+		t.Errorf("expected empty bytes for empty Raw, got %v", got)
+	}
+}

@@ -6,6 +6,12 @@ func (d *Document) Text(value string) *Document {
 	return d
 }
 
+// TextLn appends plain text followed by a line feed.
+func (d *Document) TextLn(value string) *Document {
+	return d.Text(value).NewLine()
+}
+
+
 // NewLine appends a line feed command.
 func (d *Document) NewLine() *Document {
 	d.addCommand([]byte{0x0A})
