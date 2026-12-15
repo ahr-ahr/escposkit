@@ -212,3 +212,54 @@ func (d *Document) Font(font FontType) *Document {
 
 	return d
 }
+
+// DoubleStrike enables or disables double-strike printing mode using ESC G n.
+func (d *Document) DoubleStrike(enabled bool) *Document {
+	var value byte
+
+	if enabled {
+		value = 1
+	}
+
+	d.addCommand([]byte{
+		0x1B,
+		0x47,
+		value,
+	})
+
+	return d
+}
+
+// Rotate90 enables or disables 90-degree clockwise rotation mode using ESC V n.
+func (d *Document) Rotate90(enabled bool) *Document {
+	var value byte
+
+	if enabled {
+		value = 1
+	}
+
+	d.addCommand([]byte{
+		0x1B,
+		0x56,
+		value,
+	})
+
+	return d
+}
+
+// UpsideDown enables or disables upside-down printing mode using ESC { n.
+func (d *Document) UpsideDown(enabled bool) *Document {
+	var value byte
+
+	if enabled {
+		value = 1
+	}
+
+	d.addCommand([]byte{
+		0x1B,
+		0x7B,
+		value,
+	})
+
+	return d
+}
