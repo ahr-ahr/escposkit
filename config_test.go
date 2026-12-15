@@ -156,3 +156,15 @@ func TestNewWithConfigInvalid(t *testing.T) {
 		t.Fatal("expected nil document for invalid config")
 	}
 }
+
+func TestConfigPresets(t *testing.T) {
+	c58 := Config58mm()
+	if c58.PaperWidth != 58 || c58.CharacterWidth != 32 {
+		t.Errorf("Config58mm() = %+v, want {PaperWidth:58 CharacterWidth:32}", c58)
+	}
+
+	c80 := Config80mm()
+	if c80.PaperWidth != 80 || c80.CharacterWidth != 48 {
+		t.Errorf("Config80mm() = %+v, want {PaperWidth:80 CharacterWidth:48}", c80)
+	}
+}
