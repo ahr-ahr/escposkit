@@ -77,3 +77,8 @@ func (d *Document) WrapText(value string, width int) *Document {
 
 	return d
 }
+
+// WrapTextAuto appends text wrapped to the document's configured CharacterWidth.
+func (d *Document) WrapTextAuto(value string) *Document {
+	return d.WrapText(value, d.config.CharacterWidth)
+}
