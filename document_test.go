@@ -962,3 +962,19 @@ func TestRawEmpty(t *testing.T) {
 		t.Errorf("expected empty bytes for empty Raw, got %v", got)
 	}
 }
+
+func TestWrapTextCodePageAndRuneWidth(t *testing.T) {
+	// "Kopi ×2 €5" = 10 runes -> fits in width 10 without wrapping
+	doc := New().
+		CodePage(CodePageWPC1252).
+		WrapText("Kopi ×2 €5", 10)
+
+	want := []byte{
+		0x1B, 0x74, 0x10,
+		'K', 'o', 'p', 'i', ' ', 0xD7, '2', ' ', 0x80, '5',
+	}
+
+	if got := doc.Bytes(); !bytes.Equal(got, want) {
+		t.Errorf("WrapText() = %v, want %v", got, want)
+	}
+}
