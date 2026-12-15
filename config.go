@@ -11,15 +11,31 @@ type Config struct {
 	CharacterWidth int
 }
 
-// DefaultConfig returns the default printer configuration.
-//
-// Defaults to 58mm paper with 32 characters per line.
-func DefaultConfig() Config {
+// Config58mm returns the standard configuration for 58mm thermal paper
+// (32 characters per line).
+func Config58mm() Config {
 	return Config{
 		PaperWidth:     58,
 		CharacterWidth: 32,
 	}
 }
+
+// Config80mm returns the standard configuration for 80mm thermal paper
+// (48 characters per line).
+func Config80mm() Config {
+	return Config{
+		PaperWidth:     80,
+		CharacterWidth: 48,
+	}
+}
+
+// DefaultConfig returns the default printer configuration.
+//
+// Defaults to 58mm paper with 32 characters per line.
+func DefaultConfig() Config {
+	return Config58mm()
+}
+
 
 // Config returns the document's printer configuration.
 func (d *Document) Config() Config {

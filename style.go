@@ -127,6 +127,12 @@ func (d *Document) Separator(char byte, length int) *Document {
 	return d
 }
 
+// Divider appends a separator line spanning the document's configured CharacterWidth.
+func (d *Document) Divider(char byte) *Document {
+	return d.Separator(char, d.config.CharacterWidth)
+}
+
+
 // KeyValue appends a left-aligned key and right-aligned value.
 func (d *Document) KeyValue(key, value string, width int) *Document {
 	if width <= 0 {

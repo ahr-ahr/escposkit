@@ -978,3 +978,44 @@ func TestWrapTextCodePageAndRuneWidth(t *testing.T) {
 		t.Errorf("WrapText() = %v, want %v", got, want)
 	}
 }
+
+func TestNew58mmAndNew80mm(t *testing.T) {
+	d58 := New58mm()
+	if d58.Config() != Config58mm() {
+		t.Errorf("New58mm().Config() = %+v, want %+v", d58.Config(), Config58mm())
+	}
+
+	d80 := New80mm()
+	if d80.Config() != Config80mm() {
+		t.Errorf("New80mm().Config() = %+v, want %+v", d80.Config(), Config80mm())
+	}
+}
+
+func TestDivider(t *testing.T) {
+	d58 := New58mm().Divider('-')
+	want58 := bytes.Repeat([]byte{'-'}, 32)
+	if got := d58.Bytes(); !bytes.Equal(got, want58) {
+		t.Errorf("New58mm().Divider('-') len = %d, want 32", len(got))
+	}
+
+	d80 := New80mm().Divider('=')
+	want80 := bytes.Repeat([]byte{'='}, 48)
+	if got := d80.Bytes(); !bytes.Equal(got, want80) {
+		t.Errorf("New80mm().Divider('=') len = %d, want 48", len(got))
+	}
+}
+
+func TestWrapTextAuto(t *testing.T) {
+	// 35 chars total -> wraps on 58mm (32), stays single line on 80mm (48)
+	text := "Terima kasih telah berbelanja disini"
+
+	d58 := New58mm().WrapTextAuto(text)
+	if !bytes.Contains(d58.Bytes(), []byte{'\n'}) {
+		t.Errorf("expected WrapTextAuto on 58mm to wrap, got %q", d58.Bytes())
+	}
+
+	d80 := New80mm().WrapTextAuto(text)
+	if bytes.Contains(d80.Bytes(), []byte{'\n'}) {
+		t.Errorf("expected WrapTextAuto on 80mm not to wrap, got %q", d80.Bytes())
+	}
+}
