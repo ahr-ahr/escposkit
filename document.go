@@ -46,3 +46,10 @@ func (d *Document) Reset() *Document {
 	d.codePage = CodePageUTF8
 	return d
 }
+
+// Raw appends raw ESC/POS command bytes directly to the document.
+// Empty slices are ignored.
+func (d *Document) Raw(data []byte) *Document {
+	d.addCommand(data)
+	return d
+}
