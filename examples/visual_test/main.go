@@ -60,10 +60,9 @@ func makeStoreLogo() image.Image {
 }
 
 func main() {
-	const width = 32
-
-	doc := escpos.New().
+	doc := escpos.New58mm().
 		Initialize().
+		CodePage(escpos.CodePageWPC1252).
 		// Logo & Header Toko (menggunakan Atkinson Dithering)
 		Align(escpos.AlignCenter).
 		RasterImageWithOptions(makeStoreLogo(), escpos.RasterOptions{
@@ -72,28 +71,27 @@ func main() {
 		}).
 		NewLine().
 		Bold(true).
+		DoubleStrike(true).
 		FontSize(2, 2).
-		Text("KOPI NUSANTARA").
-		NewLine().
+		TextLn("KOPI NUSANTARA").
 		NormalSize().
+		DoubleStrike(false).
 		Bold(false).
-		Text("Jl. Tunjungan No. 45, Surabaya").
-		NewLine().
-		Text("Telp: 031-555-0192").
-		NewLine().
-		Separator('=', width).
+		TextLn("Jl. Tunjungan No. 45, Surabaya").
+		TextLn("Telp: 031-555-0192").
+		Divider('=').
 		NewLine().
 		// Info Transaksi
 		Align(escpos.AlignLeft).
-		KeyValue("No. Struk", "INV-20261205-0042", width).
+		KeyValue("No. Struk", "INV-20261215-0042", 32).
 		NewLine().
-		KeyValue("Tanggal", "06/12/2026 13:24", width).
+		KeyValue("Tanggal", "15/12/2026 19:20", 32).
 		NewLine().
-		KeyValue("Kasir", "Budi", width).
+		KeyValue("Kasir", "Budi", 32).
 		NewLine().
-		KeyValue("Tipe", "Dine In - Meja 04", width).
+		KeyValue("Tipe", "Dine In - Meja 04", 32).
 		NewLine().
-		Separator('-', width).
+		Divider('-').
 		NewLine()
 
 	// Daftar Item menggunakan Table Builder (18 + 4 + 10 = 32 chars)
@@ -104,46 +102,45 @@ func main() {
 	).
 		Row("Item", "Qty", "Subtotal").
 		Separator('-').
-		Row("Es Kopi Susu Gula Aren (L)", "2x", "44.000").
-		Row("Caramel Macchiato (Hot)", "1x", "28.000").
-		Row("Croissant Butter", "1x", "18.000").
+		Row("Es Kopi Susu Gula Aren (L)", "×2", "44.000").
+		Row("Caramel Macchiato (Hot)", "×1", "28.000").
+		Row("Croissant Butter", "×1", "18.000").
 		Separator('-').
 		Done().
 		// Ringkasan Pembayaran
-		KeyValue("Subtotal", "90.000", width).
+		KeyValue("Subtotal", "90.000", 32).
 		NewLine().
-		KeyValue("Diskon Member", "-5.000", width).
+		KeyValue("Diskon Member", "-5.000", 32).
 		NewLine().
-		KeyValue("PB1 (10%)", "8.500", width).
+		KeyValue("PB1 (10%)", "8.500", 32).
 		NewLine().
-		Separator('-', width).
+		Divider('-').
 		NewLine().
 		Bold(true).
 		FontSize(1, 2).
-		KeyValue("TOTAL", "Rp93.500", width).
+		KeyValue("TOTAL", "Rp93.500", 32).
 		NewLine().
 		NormalSize().
 		Bold(false).
-		KeyValue("Tunai", "Rp100.000", width).
+		KeyValue("Tunai", "Rp100.000", 32).
 		NewLine().
-		KeyValue("Kembali", "Rp6.500", width).
+		KeyValue("Kembali", "Rp6.500", 32).
 		NewLine().
-		Separator('=', width).
+		Divider('=').
 		NewLine().
 		// Footer
 		Align(escpos.AlignCenter).
-		WrapText("Terima kasih atas kunjungan Anda! Simpan struk ini sebagai bukti pembayaran yang sah.", width).
+		WrapTextAuto("Terima kasih atas kunjungan Anda! Simpan struk ini sebagai bukti pembayaran yang sah.").
 		NewLine().
 		NewLine().
 		// Barcode & QR Code
 		BarcodeHeight(55).
 		BarcodeWidth(2).
 		BarcodeHRI(escpos.BarcodeHRIBottom).
-		Code128("INV202612050042").
+		Code128("INV202612150042").
 		NewLine().
 		NewLine().
-		Text("Scan untuk e-Receipt:").
-		NewLine().
+		TextLn("Scan untuk e-Receipt:").
 		QRCode("https://github.com/ahr-ahr/escposkit").
 		NewLine().
 		FeedAndCut(3, escpos.CutPartial).
