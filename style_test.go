@@ -60,3 +60,40 @@ func TestFont(t *testing.T) {
 		})
 	}
 }
+
+func TestKeyValueCodePageAndRuneWidth(t *testing.T) {
+	// "Kopi ×2" = 7 runes, "€5" = 2 runes, width = 12 -> 3 spaces padding
+	doc := New().
+		CodePage(CodePageWPC1252).
+		KeyValue("Kopi ×2", "€5", 12)
+
+	// ESC t 16 + "Kopi " + 0xD7 ('×') + "2   " + 0x80 ('€') + "5"
+	want := []byte{
+		0x1B, 0x74, 0x10,
+		'K', 'o', 'p', 'i', ' ', 0xD7, '2',
+		' ', ' ', ' ',
+		0x80, '5',
+	}
+
+	if got := doc.Bytes(); !bytes.Equal(got, want) {
+		t.Errorf("KeyValue() = %v, want %v", got, want)
+	}
+}
+
+func TestColumnsCodePageAndRuneWidth(t *testing.T) {
+	// width = 12, 2 cols -> colWidth = 6
+	// "Kopi×2" = 6 runes (exact fit, no mid-rune truncation), "€5" = last col
+	doc := New().
+		CodePage(CodePageWPC1252).
+		Columns(12, "Kopi×2", "€5")
+
+	want := []byte{
+		0x1B, 0x74, 0x10,
+		'K', 'o', 'p', 'i', 0xD7, '2',
+		0x80, '5',
+	}
+
+	if got := doc.Bytes(); !bytes.Equal(got, want) {
+		t.Errorf("Columns() = %v, want %v", got, want)
+	}
+}

@@ -1,5 +1,7 @@
 package escpos
 
+import "unicode/utf8"
+
 // Alignment represents text alignment modes.
 type Alignment byte
 
@@ -132,16 +134,18 @@ func (d *Document) KeyValue(key, value string, width int) *Document {
 	}
 
 	line := key + value
+	runeLen := utf8.RuneCountInString(key) + utf8.RuneCountInString(value)
 
-	if len(line) < width {
-		padding := width - len(line)
+	if runeLen < width {
+		padding := width - runeLen
 		line = key + string(makeSpaces(padding)) + value
 	}
 
-	d.addCommand([]byte(line))
+	d.addCommand(d.encodeText(line))
 
 	return d
 }
+
 
 func makeSpaces(count int) []byte {
 	spaces := make([]byte, count)
@@ -161,33 +165,32 @@ func (d *Document) Columns(width int, values ...string) *Document {
 
 	columnWidth := width / len(values)
 
-	var line []byte
+	var line string
 
 	for i, value := range values {
 		if i == len(values)-1 {
-			line = append(line, []byte(value)...)
+			line += value
 			break
 		}
 
-		column := []byte(value)
+		runes := []rune(value)
 
-		if len(column) > columnWidth {
-			column = column[:columnWidth]
+		if len(runes) > columnWidth {
+			runes = runes[:columnWidth]
 		}
 
-		line = append(line, column...)
+		line += string(runes)
 
-		padding := columnWidth - len(column)
-
-		for j := 0; j < padding; j++ {
-			line = append(line, ' ')
+		if padding := columnWidth - len(runes); padding > 0 {
+			line += string(makeSpaces(padding))
 		}
 	}
 
-	d.addCommand(line)
+	d.addCommand(d.encodeText(line))
 
 	return d
 }
+
 
 // Font selects the character font using ESC M n.
 func (d *Document) Font(font FontType) *Document {
