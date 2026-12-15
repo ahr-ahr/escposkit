@@ -97,3 +97,39 @@ func TestColumnsCodePageAndRuneWidth(t *testing.T) {
 		t.Errorf("Columns() = %v, want %v", got, want)
 	}
 }
+
+func TestDoubleStrike(t *testing.T) {
+	doc := New().DoubleStrike(true).DoubleStrike(false)
+	want := []byte{
+		0x1B, 0x47, 0x01,
+		0x1B, 0x47, 0x00,
+	}
+
+	if got := doc.Bytes(); !bytes.Equal(got, want) {
+		t.Errorf("DoubleStrike() = %v, want %v", got, want)
+	}
+}
+
+func TestRotate90(t *testing.T) {
+	doc := New().Rotate90(true).Rotate90(false)
+	want := []byte{
+		0x1B, 0x56, 0x01,
+		0x1B, 0x56, 0x00,
+	}
+
+	if got := doc.Bytes(); !bytes.Equal(got, want) {
+		t.Errorf("Rotate90() = %v, want %v", got, want)
+	}
+}
+
+func TestUpsideDown(t *testing.T) {
+	doc := New().UpsideDown(true).UpsideDown(false)
+	want := []byte{
+		0x1B, 0x7B, 0x01,
+		0x1B, 0x7B, 0x00,
+	}
+
+	if got := doc.Bytes(); !bytes.Equal(got, want) {
+		t.Errorf("UpsideDown() = %v, want %v", got, want)
+	}
+}
